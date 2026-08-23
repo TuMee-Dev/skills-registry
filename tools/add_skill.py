@@ -5,8 +5,12 @@ Give it a repo (or a tree/blob URL that points at a subfolder); it discovers
 every SKILL.md at or below that location, prints an inventory, and vendors each
 one — all pinned to a single commit — by reusing vendor.py.
 
+Safe by default: with no --commit it only inventories what it finds and writes
+nothing. Pass --commit to actually vendor the skills into the registry.
+
 Usage:
-    tools/add_skill.py <github-url> [--list-only] [--only a,b] [--ref REF]
+    tools/add_skill.py <github-url>            # dry run: inventory only
+    tools/add_skill.py <github-url> --commit   # actually vendor the skills
 
 Accepted URL forms:
     owner/repo
@@ -14,7 +18,7 @@ Accepted URL forms:
     https://github.com/owner/repo/tree/<ref>/<subpath>
     https://github.com/owner/repo/blob/<ref>/<subpath>/SKILL.md
 
---list-only   inventory the skills without writing anything (a dry run).
+--commit      perform the add (default is a dry-run inventory that writes nothing).
 --only        comma-separated skill names/dir-names to add (default: all found).
 --ref         override the ref (else taken from the URL, else the default branch).
 """
@@ -73,7 +77,9 @@ def main() -> int:
     ap.add_argument("--ref", help="Override branch/tag/commit")
     ap.add_argument("--only", help="Comma-separated skill names/dirs to add")
     ap.add_argument(
-        "--list-only", action="store_true", help="Inventory only; write nothing"
+        "--commit",
+        action="store_true",
+        help="Perform the add (default: dry-run inventory that writes nothing)",
     )
     ap.add_argument("--registry-version", default="1.0.0")
     args = ap.parse_args()
@@ -115,7 +121,9 @@ def main() -> int:
             flag = "" if it["license"] != "UNKNOWN" else "  <-- NO LICENSE, will skip"
             print(f"  - {it['name']}  [{it['license']}]  ({it['path']}){flag}")
 
-        if args.list_only:
+        if not args.commit:
+            print()
+            print("dry run — nothing written. Re-run with --commit to add.")
             return 0
 
         only = (

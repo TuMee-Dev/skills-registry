@@ -72,13 +72,14 @@ remaining layers still resolve.
 ## Adding / updating a skill
 
 The easy path — point `add_skill.py` at a GitHub URL. It discovers every
-`SKILL.md` in the repo (or under a `tree`/`blob` subpath), prints an inventory,
-and vendors each one pinned to a single commit:
+`SKILL.md` in the repo (or under a `tree`/`blob` subpath) and prints an
+inventory. It is **safe by default**: without `--commit` it writes nothing.
+Add `--commit` to actually vendor the skills, pinned to a single commit:
 
 ```text
-tools/add_skill.py https://github.com/owner/name              # add all skills found
-tools/add_skill.py https://github.com/owner/name --list-only  # inventory only (dry run)
-tools/add_skill.py owner/name --only diagram-design           # add a subset
+tools/add_skill.py https://github.com/owner/name              # dry run: inventory only
+tools/add_skill.py https://github.com/owner/name --commit     # vendor all skills found
+tools/add_skill.py owner/name --only diagram-design --commit  # vendor a subset
 tools/add_skill.py https://github.com/owner/name/tree/v2/skills/foo
 ```
 
