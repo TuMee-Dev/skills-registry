@@ -179,11 +179,12 @@ def main() -> int:
             upstream_version = str(meta.get("version", ""))
 
         # Record every vendored file (relative, POSIX-style) so a consumer can
-        # present the progressive-disclosure map and validate fetch paths WITHOUT
-        # relying on directory listing — this is what lets the runner work over a
-        # plain HTTP registry, not just GitHub's contents API. Regenerated on every
-        # vendor, so it never drifts from the copied content. skill.json itself is
-        # excluded (it does not exist yet at this point, but guard anyway).
+        # present the progressive-disclosure map and validate fetch paths from a
+        # single read. GitHub's contents API lists only one directory level per
+        # request and unauthenticated calls are capped at 60/hour, so a pre-baked
+        # list beats enumerating the tree live (one request per subdirectory).
+        # Regenerated on every vendor, so it never drifts from the copied content;
+        # skill.json itself is excluded (it does not exist yet here, but guard anyway).
         files = sorted(
             p.relative_to(dest).as_posix()
             for p in dest.rglob("*")
