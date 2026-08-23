@@ -178,6 +178,18 @@ def main() -> int:
         if isinstance(meta, dict):
             upstream_version = str(meta.get("version", ""))
 
+        # Record every vendored file (relative, POSIX-style) so a consumer can
+        # present the progressive-disclosure map and validate fetch paths WITHOUT
+        # relying on directory listing — this is what lets the runner work over a
+        # plain HTTP registry, not just GitHub's contents API. Regenerated on every
+        # vendor, so it never drifts from the copied content. skill.json itself is
+        # excluded (it does not exist yet at this point, but guard anyway).
+        files = sorted(
+            p.relative_to(dest).as_posix()
+            for p in dest.rglob("*")
+            if p.is_file() and p.name != "skill.json"
+        )
+
         manifest = {
             "id": skill_id,
             "name": fm.get("name", skill_id),
@@ -192,6 +204,7 @@ def main() -> int:
             "license": license_id,
             "upstream_version": upstream_version,
             "vendored_at": datetime.date.today().isoformat(),
+            "files": files,
         }
         (dest / "skill.json").write_text(
             json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
