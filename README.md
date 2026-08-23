@@ -71,6 +71,23 @@ remaining layers still resolve.
 
 ## Adding / updating a skill
 
+The easy path — point `add_skill.py` at a GitHub URL. It discovers every
+`SKILL.md` in the repo (or under a `tree`/`blob` subpath), prints an inventory,
+and vendors each one pinned to a single commit:
+
+```text
+tools/add_skill.py https://github.com/owner/name              # add all skills found
+tools/add_skill.py https://github.com/owner/name --list-only  # inventory only (dry run)
+tools/add_skill.py owner/name --only diagram-design           # add a subset
+tools/add_skill.py https://github.com/owner/name/tree/v2/skills/foo
+```
+
+It refuses any skill whose `SKILL.md` declares no license. Review the resulting
+diff before committing — that review is the whole point of vendoring.
+
+The lower-level `vendor.py` adds exactly one skill when you already know the
+subpath (or want to override the id):
+
 ```text
 tools/vendor.py \
   --repo https://github.com/owner/name \
@@ -79,7 +96,5 @@ tools/vendor.py \
   --id   <skill-id>
 ```
 
-The ref is always resolved to a concrete commit SHA and recorded in
-`skill.json`, so the pin is deterministic even when a branch is passed. Review
-the resulting diff before committing — that review is the whole point of
-vendoring.
+Either way the ref is resolved to a concrete commit SHA and recorded in
+`skill.json`, so the pin is deterministic even when a branch is passed.

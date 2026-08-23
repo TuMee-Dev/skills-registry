@@ -121,6 +121,84 @@ def rebuild_index() -> None:
     )
 
 
+def vendor_from_checkout(
+    tmp_repo: Path,
+    sha: str,
+    repo_url: str,
+    path: str,
+    skill_id: str | None = None,
+    registry_version: str = "1.0.0",
+) -> tuple[str, str]:
+    """Copy one skill out of an already-checked-out repo and write its manifest.
+
+    Operates on a repo already fetched at ``sha`` (see fetch_at_ref), so a caller
+    adding several skills from one repo clones once. Returns (skill_id, license).
+    Raises FileNotFoundError if there is no SKILL.md, ValueError if it declares no
+    license (we refuse to vendor unlicensed content). Does NOT rebuild the index;
+    the caller does that once after all skills are vendored.
+    """
+    src = tmp_repo / path
+    skill_md = src / "SKILL.md"
+    if not skill_md.is_file():
+        raise FileNotFoundError(f"{path}/SKILL.md not found in upstream")
+
+    fm = parse_frontmatter(skill_md)
+    license_id = fm.get("license", "UNKNOWN")
+    if license_id == "UNKNOWN":
+        raise ValueError(
+            f"{path}: no license in SKILL.md frontmatter; refusing to vendor "
+            "unlicensed content"
+        )
+
+    sid = skill_id or fm.get("name") or Path(path).name
+    dest = SKILLS_DIR / sid
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(src, dest)
+
+    # MIT and similar require the notice to travel with the copy.
+    if not (dest / "LICENSE").exists():
+        for cand in ("LICENSE", "LICENSE.md", "LICENSE.txt"):
+            up = tmp_repo / cand
+            if up.is_file():
+                shutil.copy2(up, dest / "LICENSE")
+                break
+
+    upstream_version = ""
+    meta = fm.get("metadata")
+    if isinstance(meta, dict):
+        upstream_version = str(meta.get("version", ""))
+
+    # Record every vendored file (relative, POSIX-style) so a consumer can present
+    # the progressive-disclosure map and validate fetch paths from a single read.
+    # GitHub's contents API lists only one directory level per request and
+    # unauthenticated calls are capped at 60/hour, so a pre-baked list beats
+    # enumerating the tree live (one request per subdirectory). Regenerated on every
+    # vendor, so it never drifts; skill.json itself is excluded.
+    files = sorted(
+        p.relative_to(dest).as_posix()
+        for p in dest.rglob("*")
+        if p.is_file() and p.name != "skill.json"
+    )
+
+    manifest = {
+        "id": sid,
+        "name": fm.get("name", sid),
+        "description": fm.get("description", ""),
+        "version": registry_version,
+        "entrypoint": "SKILL.md",
+        "source": {"repo": repo_url, "ref": sha, "path": path},
+        "license": license_id,
+        "upstream_version": upstream_version,
+        "vendored_at": datetime.date.today().isoformat(),
+        "files": files,
+    }
+    (dest / "skill.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return sid, license_id
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repo", required=True, help="Upstream git URL")
@@ -142,75 +220,13 @@ def main() -> int:
         tmp_repo = Path(tmp) / "repo"
         tmp_repo.mkdir()
         sha = fetch_at_ref(args.repo, args.ref, tmp_repo)
-
-        src = tmp_repo / args.path
-        skill_md = src / "SKILL.md"
-        if not skill_md.is_file():
-            print(f"error: {skill_md} not found in upstream", file=sys.stderr)
-            return 1
-
-        fm = parse_frontmatter(skill_md)
-        license_id = fm.get("license", "UNKNOWN")
-        if license_id == "UNKNOWN":
-            print(
-                "error: no license in SKILL.md frontmatter; refusing to vendor "
-                "unlicensed content into the registry",
-                file=sys.stderr,
+        try:
+            skill_id, license_id = vendor_from_checkout(
+                tmp_repo, sha, args.repo, args.path, args.id, args.registry_version
             )
+        except (FileNotFoundError, ValueError) as e:
+            print(f"error: {e}", file=sys.stderr)
             return 1
-
-        skill_id = args.id or fm.get("name") or Path(args.path).name
-        dest = SKILLS_DIR / skill_id
-        if dest.exists():
-            shutil.rmtree(dest)
-        shutil.copytree(src, dest)
-
-        # MIT and similar require the notice to travel with the copy.
-        if not (dest / "LICENSE").exists():
-            for cand in ("LICENSE", "LICENSE.md", "LICENSE.txt"):
-                up = tmp_repo / cand
-                if up.is_file():
-                    shutil.copy2(up, dest / "LICENSE")
-                    break
-
-        upstream_version = ""
-        meta = fm.get("metadata")
-        if isinstance(meta, dict):
-            upstream_version = str(meta.get("version", ""))
-
-        # Record every vendored file (relative, POSIX-style) so a consumer can
-        # present the progressive-disclosure map and validate fetch paths from a
-        # single read. GitHub's contents API lists only one directory level per
-        # request and unauthenticated calls are capped at 60/hour, so a pre-baked
-        # list beats enumerating the tree live (one request per subdirectory).
-        # Regenerated on every vendor, so it never drifts from the copied content;
-        # skill.json itself is excluded (it does not exist yet here, but guard anyway).
-        files = sorted(
-            p.relative_to(dest).as_posix()
-            for p in dest.rglob("*")
-            if p.is_file() and p.name != "skill.json"
-        )
-
-        manifest = {
-            "id": skill_id,
-            "name": fm.get("name", skill_id),
-            "description": fm.get("description", ""),
-            "version": args.registry_version,
-            "entrypoint": "SKILL.md",
-            "source": {
-                "repo": args.repo,
-                "ref": sha,
-                "path": args.path,
-            },
-            "license": license_id,
-            "upstream_version": upstream_version,
-            "vendored_at": datetime.date.today().isoformat(),
-            "files": files,
-        }
-        (dest / "skill.json").write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
 
     rebuild_index()
     print(f"vendored {skill_id} @ {sha[:12]} ({license_id})")
