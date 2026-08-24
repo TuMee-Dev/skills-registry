@@ -82,7 +82,13 @@ def main() -> int:
         help="Perform the add (default: dry-run inventory that writes nothing)",
     )
     ap.add_argument("--registry-version", default="1.0.0")
+    ap.add_argument(
+        "--writable",
+        default="",
+        help="Comma-separated paths/globs a user may persist (applies to each skill found)",
+    )
     args = ap.parse_args()
+    writable = [w.strip() for w in args.writable.split(",") if w.strip()]
 
     try:
         repo_url, url_ref, subpath = parse_github_url(args.url)
@@ -136,7 +142,8 @@ def main() -> int:
                 continue
             try:
                 sid, lic = vendor.vendor_from_checkout(
-                    tmp_repo, sha, repo_url, it["path"], None, args.registry_version
+                    tmp_repo, sha, repo_url, it["path"], None, args.registry_version,
+                    writable,
                 )
                 added.append(f"{sid} ({lic})")
             except (FileNotFoundError, ValueError) as e:

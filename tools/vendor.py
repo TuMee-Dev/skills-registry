@@ -128,6 +128,7 @@ def vendor_from_checkout(
     path: str,
     skill_id: str | None = None,
     registry_version: str = "1.0.0",
+    writable: list[str] | None = None,
 ) -> tuple[str, str]:
     """Copy one skill out of an already-checked-out repo and write its manifest.
 
@@ -192,6 +193,9 @@ def vendor_from_checkout(
         "upstream_version": upstream_version,
         "vendored_at": datetime.date.today().isoformat(),
         "files": files,
+        # Per-user writable allow-list (paths or globs). Default: none = read-only.
+        # A skill runner lets users persist a shadow copy ONLY of matching files.
+        "writable": list(writable or []),
     }
     (dest / "skill.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -214,7 +218,13 @@ def main() -> int:
         default="1.0.0",
         help="Our registry entry version (independent of upstream version)",
     )
+    ap.add_argument(
+        "--writable",
+        default="",
+        help="Comma-separated paths/globs a user may persist (default: none = read-only)",
+    )
     args = ap.parse_args()
+    writable = [w.strip() for w in args.writable.split(",") if w.strip()]
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_repo = Path(tmp) / "repo"
@@ -222,7 +232,8 @@ def main() -> int:
         sha = fetch_at_ref(args.repo, args.ref, tmp_repo)
         try:
             skill_id, license_id = vendor_from_checkout(
-                tmp_repo, sha, args.repo, args.path, args.id, args.registry_version
+                tmp_repo, sha, args.repo, args.path, args.id, args.registry_version,
+                writable,
             )
         except (FileNotFoundError, ValueError) as e:
             print(f"error: {e}", file=sys.stderr)

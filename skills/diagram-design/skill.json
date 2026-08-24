@@ -220,5 +220,8 @@
     "scripts/drawio_extract.py",
     "scripts/mermaid_extract.py",
     "scripts/self_check.py"
+  ],
+  "writable": [
+    "references/style-guide.md"
   ]
 }
