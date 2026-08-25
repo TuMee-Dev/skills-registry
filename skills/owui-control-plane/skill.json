@@ -1,0 +1,23 @@
+{
+  "id": "owui-control-plane",
+  "name": "owui-control-plane",
+  "description": "Configure Open WebUI objects (models, tools, skills, prompts, functions) correctly through the OWUI Control Plane tool — the model config schema, the two-dict capability gating, the reasoning_effort speed trick, and ready-made recipes such as a fast diagram/chart model. Use when a user asks to create, inspect, or change Open WebUI models or other workspace objects by chat.",
+  "version": "1.0.0",
+  "entrypoint": "SKILL.md",
+  "source": {
+    "repo": "https://github.com/TuMee-Dev/skills-registry",
+    "ref": "authored",
+    "path": "skills/owui-control-plane"
+  },
+  "license": "MIT",
+  "authored": true,
+  "vendored_at": "2026-08-24",
+  "files": [
+    "LICENSE",
+    "SKILL.md",
+    "references/kinds.md",
+    "references/model-config.md",
+    "references/recipes.md"
+  ],
+  "writable": []
+}

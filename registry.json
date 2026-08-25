@@ -7,6 +7,12 @@
       "path": "skills/diagram-design",
       "version": "1.0.0",
       "description": "Create branded architecture, IT current-state, flowchart, sequence, state machine, ER/data model, timeline, swimlane, quadrant, radar/spider, polar chart (polar/radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, Venn, pyramid/funnel, treemap, bar, line, Gantt and scatter charts, high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, deployment, dependency graph, UML class, story map, or database schema diagrams as standalone HTML/SVG/PNG. Redraw .drawio/.drawio.png/.drawio.svg or Mermaid .mmd sources at a chosen size/detail; onboard brand tokens from a website; add semantic patterns, callouts, accessible motion, or sketchy/hand-drawn styling."
+    },
+    {
+      "id": "owui-control-plane",
+      "path": "skills/owui-control-plane",
+      "version": "1.0.0",
+      "description": "Configure Open WebUI objects (models, tools, skills, prompts, functions) correctly through the OWUI Control Plane tool — the model config schema, the two-dict capability gating, the reasoning_effort speed trick, and ready-made recipes such as a fast diagram/chart model. Use when a user asks to create, inspect, or change Open WebUI models or other workspace objects by chat."
     }
   ]
 }
